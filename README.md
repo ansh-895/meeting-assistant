@@ -2,7 +2,7 @@
 
 > Speak or paste a meeting in Hindi or Tamil and get back the **summary, decisions, and action items**, without anyone having to write minutes.
 
-**🔗 Live demo:** https://<your-username>.github.io/<repo-name>/
+**🔗 Live demo:** https://github.com/ansh-895/meeting-assistant
 
 ## Why I built this
 
@@ -59,6 +59,3 @@ HTML, CSS, vanilla JavaScript · Web Speech API · rule-based NLP for Hindi and 
 - Export to PDF / WhatsApp / email
 - More Indian languages
 
-## About me
-
-Built by **Anshula**, final-year Computer Engineering student (Cybersecurity) at SIESGST, Mumbai. Feedback is welcome. Open an issue or reach me on [LinkedIn](https://linkedin.com/in/<your-handle>).
