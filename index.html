@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sabha — Hindi & Tamil Meeting Assistant</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--tx:#e6edf3;--mu:#8b949e;--ac:#58a6ff;--g:#3fb950;--o:#f0883e;--p:#bc8cff;--r:#f85149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,"Noto Sans Devanagari","Noto Sans Tamil",sans-serif}
+nav{position:sticky;top:0;z-index:9;background:#010409e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;padding:10px 16px;flex-wrap:wrap}
+nav b{margin-right:auto;color:var(--ac)}nav a{color:var(--mu);text-decoration:none;padding:4px 10px;border-radius:6px}nav a:hover{background:var(--card);color:var(--tx)}
+main{max-width:1000px;margin:auto;padding:16px}section{scroll-margin-top:60px;margin-bottom:22px}
+h2{font-size:16px;margin:0 0 10px;color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+button,select,input{background:#21262d;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}button.pri{background:var(--ac);color:#04121f;border:0;font-weight:600}button.rec{background:var(--r);color:#fff;border:0}
+input{cursor:text;width:110px}
+textarea{width:100%;min-height:200px;background:#0d1117;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.item{border-left:3px solid var(--g);padding:6px 10px;margin:6px 0;background:#0d1117;border-radius:0 6px 6px 0}
+.dec{border-color:var(--p)}.q{border-color:var(--o)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#21262d;color:var(--mu);margin:2px 4px 0 0}
+.tag.d{color:var(--o)}.tag.w{color:var(--g)}.kw{display:inline-block;padding:2px 10px;margin:3px;border-radius:12px;background:#1f2a3a;color:var(--ac)}
+.bar{height:8px;border-radius:4px;background:var(--ac);margin:2px 0 8px}.mu{color:var(--mu)}.int{color:var(--mu);font-style:italic;min-height:22px}
+.stat{display:flex;gap:10px;flex-wrap:wrap}.stat div{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:6px 12px}.stat b{font-size:18px;color:var(--tx)}
+</style></head><body>
+<nav><b>सभा · சபை</b><a href="#capture">Capture</a><a href="#minutes">Minutes</a><a href="#insights">Insights</a><a href="#about">How it works</a></nav>
+<main>
+<section id="capture"><h2>1 · Capture</h2><div class="card">
+<div class="row">
+<select id="lang"><option value="hi-IN">Hindi (hi-IN)</option><option value="ta-IN">Tamil (ta-IN)</option></select>
+<button id="mic" class="pri">🎙 Start listening</button>
+<span class="mu">Speaker:</span><span id="spk"></span>
+<button id="s1">Hindi sample</button><button id="s2">Tamil sample</button><button id="clr">Clear</button>
+</div>
+<div class="row" id="names"></div>
+<textarea id="tx" placeholder="Speak, or paste a transcript. Format  नाम: बात  /  பெயர்: பேச்சு  — lines without a name continue the previous speaker."></textarea>
+<div class="int" id="interim"></div><div class="mu" id="msg"></div>
+</div></section>
+
+<section id="minutes"><h2>2 · Minutes</h2><div class="grid">
+<div class="card"><h2>Summary</h2><div id="sum" class="mu">—</div></div>
+<div class="card"><h2>Action items</h2><div id="act" class="mu">—</div></div>
+<div class="card"><h2>Decisions</h2><div id="dec" class="mu">—</div></div>
+<div class="card"><h2>Open questions</h2><div id="qs" class="mu">—</div></div>
+</div>
+<div class="row" style="margin-top:12px"><button id="cp" class="pri">Copy minutes (Markdown)</button><button id="dl">Download .md</button></div></section>
+
+<section id="insights"><h2>3 · Insights</h2><div class="grid">
+<div class="card"><h2>Overview</h2><div class="stat" id="stat"></div><p class="mu" id="lg"></p></div>
+<div class="card"><h2>Keywords</h2><div id="kw" class="mu">—</div></div>
+<div class="card"><h2>Speaker share</h2><div id="sp" class="mu">—</div></div>
+</div></section>
+
+<section id="about"><h2>How it works</h2><div class="card mu">
+<b style="color:var(--tx)">Speech:</b> browser Web Speech API (<code>hi-IN</code>, <code>ta-IN</code>) — use Chrome or Edge; audio is processed by the browser vendor's recognizer. Pasted text works everywhere.<br>
+<b style="color:var(--tx)">NLP pipeline (fully offline, in this file):</b> Unicode-script language detection → sentence splitting on <code>। . ? !</code> → speaker parsing → tokenisation with Hindi/Tamil stopwords → TF keyword ranking → cue-lexicon tagging (obligation, commitment, decision, question) with substring matching so Tamil's agglutinated suffixes (<i>அனுப்ப வேண்டும்</i>) still match → deadline extraction (weekdays, कल/நாளை, dates) → extractive summary scored by keyword weight + cue boosts.<br>
+<b style="color:var(--tx)">Limits:</b> rule-based, so it will miss paraphrased or implicit tasks. Next step for accuracy: swap the tagger for a fine-tuned IndicBERT / MuRIL classifier and Whisper for ASR; the <code>analyze()</code> function is the only part to replace.
+</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const L={
+hi:{act:["करना होगा","करना है","करनी है","करना चाहिए","करें","कर दो","कर देना","भेज","देना होगा","दीजिए","ज़रूरी","जरूरी","करूँगा","करूंगा","करूँगी","करूंगी","कर दूँगा","कर दूंगा","कर दूँगी","कर दूंगी","ध्यान रखना","होगा","लेना है","करवाना है","तैयार करना","जिम्मेदारी"],
+dec:["तय किया","तय हुआ","तय हो","फैसला","फ़ैसला","निर्णय","सहमत","मंज़ूर हो गया","तय कर"],
+q:["क्या","कब","कैसे","क्यों","कहाँ","कहां","कौन","कितना","कितने"],
+dl:["आज","कल","परसों","सोमवार","मंगलवार","बुधवार","गुरुवार","बृहस्पतिवार","शुक्रवार","शनिवार","रविवार","अगले हफ्ते","अगले सप्ताह","इस हफ्ते","महीने के अंत","अगले महीने","सुबह","शाम"],
+stop:"है हैं था थे थी हो होगा होगी और का की के को में से पर यह वह ये वो एक तो भी कि जो कर करना करने हम आप मैं तुम हमें हमने मुझे नहीं ही कुछ बहुत इस उस अब फिर तक लिए साथ बात जाए जा रहा रही रहे क्या कब कैसे क्यों".split(" ")},
+ta:{act:["வேண்டும்","செய்யவும்","அனுப்ப","அனுப்புங்கள்","செய்வேன்","செய்கிறேன்","செய்வோம்","பெற வேண்டும்","தயார் செய்","கவனிக்க","முடிக்க","பார்க்க வேண்டும்","கொடுக்க","செய்யுங்கள்","பொறுப்பு"],
+dec:["முடிவு செய்தோம்","முடிவு செய்யப்பட்டது","முடிவெடுத்தோம்","தீர்மானித்தோம்","ஒப்புக்கொண்டோம்","ஒப்புதல்","முடிவு"],
+q:["என்ன","எப்போது","ஏன்","எப்படி","யார்","எங்கே","எவ்வளவு","எத்தனை"],
+dl:["இன்று","நாளை","நாளைக்கு","நாளன்று","திங்கள்","செவ்வாய்","புதன்","வியாழன்","வெள்ளி","சனி","ஞாயிறு","அடுத்த வாரம்","இந்த வாரம்","மாத இறுதி","அடுத்த மாதம்","காலை","மாலை"],
+stop:"இது அது இந்த அந்த ஒரு மற்றும் என்று என்ன ஆனால் நான் நாம் நாங்கள் நீ நீங்கள் அவர் இல்லை உள்ளது உள்ள இருக்கிறது இருக்கும் வேண்டும் பற்றி மேலும் அதை இதை என் உங்கள் எங்கள் போது பிறகு முன்பு வரை".split(" ")}};
+const DATE=/\b\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?\b|\b\d{1,2}\s?(?:तारीख|தேதி|बजे|மணி)/u;
+const SPEAKERS=["Speaker 1","Speaker 2","Speaker 3"];let cur=0;
+function detect(t){let d=0,ta=0,en=0;for(const c of t){const x=c.codePointAt(0);if(x>=0x900&&x<=0x97f)d++;else if(x>=0xb80&&x<=0xbff)ta++;else if(/[A-Za-z]/.test(c))en++}
+const tot=d+ta+en||1;return{d,ta,en,lang:ta>d?"ta":"hi",mix:{hi:d/tot,ta:ta/tot,en:en/tot}}}
+function parse(t){const out=[];let last="Speaker 1";
+for(const line of t.split(/\n+/)){if(!line.trim())continue;let m=line.match(/^\s*([^:：\n]{1,24})\s*[:：]\s*(.*)$/),sp=last,body=line;
+if(m){sp=m[1].trim();body=m[2];last=sp}
+for(const s of body.split(/(?<=[।.?!])\s+/)){const x=s.trim();if(x.length>2)out.push({sp,s:x})}}return out}
+const has=(s,arr)=>arr.some(w=>s.includes(w));
+const toks=(s,stop)=>(s.toLowerCase().match(/[\p{L}\p{M}]+/gu)||[]).filter(w=>w.length>=3&&!stop.includes(w)&&!/^[a-z]+$/.test(w)||/^[a-z]{4,}$/.test(w)&&!stop.includes(w));
+function analyze(t){const D=detect(t),sents=parse(t),res={D,sents,act:[],dec:[],q:[],kw:[],sum:[],spk:{}};
+if(!sents.length)return res;
+const freq={};
+const tagged=sents.map(o=>{const lg=detect(o.s).lang,lx=L[lg],isQ=/[?？]\s*$/.test(o.s)||lx.q.some(w=>o.s.startsWith(w)||new RegExp("(^|\\s)"+w+"(\\s|[?])","u").test(o.s)&&/\?/.test(o.s)),
+isD=has(o.s,lx.dec),isA=!isQ&&!isD&&has(o.s,lx.act),dl=lx.dl.filter(w=>o.s.includes(w)),dm=o.s.match(DATE);
+if(dm)dl.push(dm[0]);
+toks(o.s,lx.stop).forEach(w=>freq[w]=(freq[w]||0)+1);
+res.spk[o.sp]=(res.spk[o.sp]||0)+(o.s.match(/[\p{L}\p{M}]+/gu)||[]).length;
+return{...o,lg,isQ,isD,isA,dl}});
+const rank=Object.entries(freq).sort((a,b)=>b[1]-a[1]);res.kw=rank.slice(0,14);
+const w=Object.fromEntries(rank);
+tagged.forEach((o,i)=>{o.score=toks(o.s,L[o.lg].stop).reduce((a,x)=>a+(w[x]||0),0)/Math.sqrt(o.s.length/10+1)+(o.isD?3:0)+(o.isA?2:0)+(o.dl.length?1:0)+(i===0?1:0);
+if(o.isA)res.act.push(o);if(o.isD)res.dec.push(o);if(o.isQ)res.q.push(o)});
+const n=Math.min(3,Math.max(1,Math.round(tagged.length/4)));
+res.sum=[...tagged.keys()].sort((a,b)=>tagged[b].score-tagged[a].score).slice(0,n).sort((a,b)=>a-b).map(i=>tagged[i]);
+res.words=Object.values(res.spk).reduce((a,b)=>a+b,0);return res}
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const list=(a,cls,fn)=>a.length?a.map(o=>`<div class="item ${cls}">${esc(o.s)}<br>${fn(o)}</div>`).join(""):'<span class="mu">None detected</span>';
+let R=null;
+function render(){const t=$("tx").value;R=analyze(t);
+$("sum").innerHTML=R.sum.length?R.sum.map(o=>`<p style="margin:0 0 8px">${esc(o.s)} <span class="tag">${esc(o.sp)}</span></p>`).join(""):"—";
+$("act").innerHTML=list(R.act,"",o=>`<span class="tag w">👤 ${esc(o.sp)}</span>${o.dl.map(d=>`<span class="tag d">⏰ ${esc(d)}</span>`).join("")}`);
+$("dec").innerHTML=list(R.dec,"dec",o=>`<span class="tag">${esc(o.sp)}</span>`);
+$("qs").innerHTML=list(R.q,"q",o=>`<span class="tag">${esc(o.sp)}</span>`);
+$("kw").innerHTML=R.kw.length?R.kw.map(([w,c])=>`<span class="kw">${esc(w)} <small>×${c}</small></span>`).join(""):"—";
+const sp=Object.entries(R.spk);$("sp").innerHTML=sp.length?sp.map(([n,c])=>`<div>${esc(n)} <span class="mu">${c} words · ${Math.round(100*c/R.words)}%</span><div class="bar" style="width:${Math.max(4,100*c/R.words)}%"></div></div>`).join(""):"—";
+$("stat").innerHTML=`<div><b>${R.sents.length}</b><br>sentences</div><div><b>${R.words||0}</b><br>words</div><div><b>${R.act.length}</b><br>actions</div><div><b>${R.dec.length}</b><br>decisions</div>`;
+const m=R.D.mix;$("lg").textContent=t.trim()?`Script mix — Hindi ${Math.round(m.hi*100)}% · Tamil ${Math.round(m.ta*100)}% · Latin/English ${Math.round(m.en*100)}%`:""}
+function md(){if(!R)return"";const f=(a,fn)=>a.length?a.map(fn).join("\n"):"- _none_";
+return`# Meeting Minutes\n_${new Date().toLocaleString()}_\n\n## Summary\n${R.sum.map(o=>"- "+o.s).join("\n")||"- _none_"}\n\n## Action items\n${f(R.act,o=>`- [ ] ${o.s} — **${o.sp}**${o.dl.length?" (⏰ "+o.dl.join(", ")+")":""}`)}\n\n## Decisions\n${f(R.dec,o=>"- "+o.s)}\n\n## Open questions\n${f(R.q,o=>"- "+o.s+" — "+o.sp)}\n\n## Keywords\n${R.kw.map(k=>k[0]).join(", ")}\n`}
+function chips(){$("spk").innerHTML=SPEAKERS.map((n,i)=>`<button data-i="${i}" ${i===cur?'class="pri"':''}>${i+1}</button>`).join(" ");
+$("names").innerHTML=SPEAKERS.map((n,i)=>`<input data-n="${i}" value="${n}" aria-label="Speaker ${i+1} name">`).join("");
+$("spk").onclick=e=>{if(e.target.dataset.i){cur=+e.target.dataset.i;chips()}};
+$("names").oninput=e=>{if(e.target.dataset.n!==undefined)SPEAKERS[+e.target.dataset.n]=e.target.value||"Speaker"}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false;
+function append(txt){const t=$("tx");const lines=t.value.trimEnd().split("\n"),lastLine=lines[lines.length-1]||"";
+const tag=SPEAKERS[cur]+":";t.value=(lastLine.startsWith(tag)?t.value.trimEnd()+" "+txt:(t.value.trim()?t.value.trimEnd()+"\n":"")+tag+" "+txt);render()}
+$("mic").onclick=()=>{if(!SR){$("msg").textContent="Speech recognition isn't supported in this browser — use Chrome/Edge, or paste a transcript.";return}
+if(on){on=false;rec.stop();$("mic").textContent="🎙 Start listening";$("mic").className="pri";$("interim").textContent="";return}
+rec=new SR();rec.lang=$("lang").value;rec.continuous=true;rec.interimResults=true;
+rec.onresult=e=>{let it="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){let s=r[0].transcript.trim();if(s&&!/[।.?!]$/.test(s))s+="।";append(s)}else it+=r[0].transcript}$("interim").textContent=it};
+rec.onerror=e=>{$("msg").textContent="Mic error: "+e.error+(e.error==="not-allowed"?" — allow microphone access.":"")};
+rec.onend=()=>{if(on)try{rec.start()}catch(_){}};
+rec.start();on=true;$("msg").textContent="Listening in "+$("lang").selectedOptions[0].text+". Switch speaker with the number buttons.";$("mic").textContent="⏹ Stop";$("mic").className="rec"};
+$("lang").onchange=()=>{if(on)$("mic").click()};
+const S1=`रोहन: आज हम नए ऐप के लॉन्च की बात करेंगे। पिछले हफ्ते टेस्टिंग में तीन बग मिले थे।
+प्रिया: मैं डिज़ाइन की फाइनल फाइलें कल तक भेज दूँगी। बग ठीक करने की ज़िम्मेदारी अमित की है।
+अमित: ठीक है, मैं शुक्रवार तक सारे बग ठीक करना होगा। क्या बजट मंज़ूर हो गया?
+रोहन: बजट अभी बाकी है। हमने तय किया कि लॉन्च अगले सोमवार को होगा। सबको मार्केटिंग प्लान की समीक्षा करनी है।
+प्रिया: क्लाइंट को डेमो कब देना है?
+रोहन: डेमो की तारीख 15/10 रखेंगे। फैसला हो गया, आगे की बैठक बुधवार को होगी।`;
+const S2=`கார்த்திக்: இன்று புதிய செயலியின் வெளியீடு பற்றி பேசலாம். கடந்த வாரம் சோதனையில் மூன்று பிழைகள் கண்டறியப்பட்டன.
+பிரியா: வடிவமைப்புக் கோப்புகளை நாளை வரை அனுப்ப வேண்டும். நான் அதை செய்வேன்.
+அமித்: பிழைகளை வெள்ளிக்கிழமைக்குள் சரிசெய்ய வேண்டும். பட்ஜெட் அனுமதி கிடைத்ததா?
+கார்த்திக்: பட்ஜெட் இன்னும் நிலுவையில் உள்ளது. வெளியீடு அடுத்த திங்கள் அன்று என்று முடிவு செய்தோம்.
+பிரியா: வாடிக்கையாளருக்கு டெமோ எப்போது கொடுக்க வேண்டும்?
+கார்த்திக்: டெமோவை 15/10 அன்று வைக்கலாம். அடுத்த கூட்டம் புதன் அன்று நடைபெறும்.`;
+$("s1").onclick=()=>{$("tx").value=S1;$("lang").value="hi-IN";render()};
+$("s2").onclick=()=>{$("tx").value=S2;$("lang").value="ta-IN";render()};
+$("clr").onclick=()=>{$("tx").value="";render()};
+$("tx").oninput=render;
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(md());$("cp").textContent="Copied ✓"}catch(_){$("cp").textContent="Copy failed"}setTimeout(()=>$("cp").textContent="Copy minutes (Markdown)",1500)};
+$("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md()],{type:"text/markdown"}));a.download="meeting-minutes.md";a.click()};
+chips();render();
+</script></body></html>
